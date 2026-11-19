@@ -34,13 +34,13 @@ Both files are human-readable and hand-editable. The plugin re-reads them on eve
 - **Weekly review** (command *Open weekly review* or the button in the view): per-habit completion bars, total checks.
 - **Command** *Toggle today for a habit*: quick toggle from the command palette.
 - **Status bar**: today's progress (`✓ 3/5 today`).
-- **Settings** (`Settings → Habitude checklist`): data folder, week start day (Mon/Sun), AI provider, API key, model, base URL, coach language.
+- **Settings** (`Settings → Habitude checklist`): checklist options first (data folder, week start day, checkmark color), then the optional AI coach (provider, API key, model, base URL, coach language), then the Habitude app (export, website, suggestions).
 - **Explore Habitude**: a local overview lists what Habitude does beyond this plugin, each item marked *Available now* or *In preparation*, and separates the free plugin from planned Habitude Sync and Plus services. Compare monthly and annual USD totals before choosing to visit the website. Open it from a contextual suggestion, settings, or the command *Explore Habitude*.
 - **Optional app suggestions**: a small, dismissible card appears only at a moment that raises a question — when a run of three or more days has paused, in a week with three or more checks, after a weekly review with checks, or alongside the BYOK setup. A new or barely used checklist shows none. *Hide app suggestions* saves a global preference; restore it with **Settings → Habitude checklist → Show Habitude suggestions**. Manual discovery remains available. Changing this preference preserves unfinished habit, API-key, and chat inputs.
 
 ## Optional: AI coach
 
-The checklist never needs it. If you want to talk your habits over, the coach (ribbon icon, or command *Open AI coach*) chats with a model that sees your streaks, weekly rates and weekday patterns as statistics.
+The checklist never needs it. If you want to talk your habits over, the coach (command *Open AI coach*; a ribbon icon appears once the coach is set up) chats with a model that sees your streaks, weekly rates and weekday patterns as statistics.
 
 ![AI coach](assets/coach.png)
 
@@ -51,7 +51,7 @@ The checklist never needs it. If you want to talk your habits over, the coach (r
 
 **The plugin remains free and works without a Habitude account or subscription.** Local checklists, graphs, reviews, Markdown access, and BYOK coaching are independent of Habitude's planned subscriptions. Your selected AI provider can charge separately for BYOK usage.
 
-The local overview previews the approved launch plans below. **Sync and Plus are planned and are not on sale.** The plugin has no Habitude sign-in, checkout, paid entitlement, or automatic Obsidian-to-Habitude sync. Version 0.5.0 adds a local JSON export for Habitude's manual importer. See the [manual transfer guide](docs/obsidian-transfer.md) for the supported format and separate app flow.
+The local overview previews the approved launch plans below. **Sync and Plus are planned and are not on sale.** The plugin has no Habitude sign-in, checkout, paid entitlement, or automatic Obsidian-to-Habitude sync. Version 0.5.0 adds a local JSON export for Habitude's manual importer. See the manual transfer guide ([English](docs/obsidian-transfer.en.md), [한국어](docs/obsidian-transfer.md)) for the supported format and separate app flow.
 
 | Plan | Monthly USD | Annual USD total | Planned service allocation |
 | --- | ---: | ---: | --- |
@@ -65,7 +65,7 @@ The local overview previews the approved launch plans below. **Sync and Plus are
 
 ## Local habit export
 
-Run *Export habits for Habitude* or use **Settings → Habitude checklist → Move your habits to Habitude**. Review counts and dates, then explicitly save JSON under your data folder’s `Exports/` directory. Archived habits and recorded false states are preserved. Originals stay intact. No account or upload is involved; notes, keys, settings, and chats are excluded. Import the file only in an app build that supports this format.
+Run *Export habits for Habitude* or use **Settings → Habitude checklist → Move your habits to Habitude**. Review counts and dates, then explicitly save JSON under your data folder’s `Exports/` directory. Archived habits and recorded false states are preserved. Originals stay intact. No account or upload is involved; notes, keys, settings, and chats are excluded. Import the file on the Habitude web under **Settings → Import from Obsidian**; the export dialog and the saved notice link to the steps on habitude.ai.
 
 ## Privacy
 
@@ -75,8 +75,8 @@ Run *Export habits for Habitude* or use **Settings → Habitude checklist → Mo
 - **Clipboard: write-only, on your tap.** The only clipboard access is writing the share link to your clipboard right after you press *Share progress*; the plugin never reads your clipboard.
 - **AI coach: opt-in BYOK.** The coach only activates if you pick a provider and — for cloud providers — paste your own API key. Provider charges and access conditions apply. The key is stored in this vault's plugin settings, and requests go **directly to the provider you selected** — never to Habitude servers. Each message carries your habit titles and *statistics* (streaks, rates, patterns), plus the chat text you enter, never unrelated raw note contents. Local providers (Ollama, LM Studio) need no key at all.
 - **Finding local models: only when you click.** *Find local models* on the coach setup screen runs only when you click it and asks only `localhost:11434` (Ollama) and `localhost:1234` (LM Studio) for their model lists. Nothing else is requested and nothing about your habits is sent.
-- **Habitude promotion: local and optional.** Suggestions stay inside the plugin's own interface, can be hidden permanently, and make no network requests. Which one to show is decided from your local check history; that decision is not recorded or sent anywhere. Opening the overview or switching its billing period is entirely local. Only the explicit *Visit Habitude website* link opens `https://habitude.ai/` in your browser.
-- **Fixed source information on website links.** Links include only `utm_source=obsidian`, `utm_medium=plugin`, `utm_campaign=companion`, a fixed UI location (`checklist`, `coach`, `review`, `settings`, or `command`), and `intent=explore`. No habit information, statistics, vault/device identifiers, credentials, or chat text are included. No analytics SDKs, impression counters, click events, beacons, prefetching, or background requests are added. The browser makes an ordinary page request; the website applies its own [privacy policy](https://habitude.ai/en/privacy). Website visits are not a count of plugin users or installs.
+- **Habitude promotion: local and optional.** Suggestions stay inside the plugin's own interface, can be hidden permanently, and make no network requests. Which one to show is decided from your local check history; that decision is not recorded or sent anywhere. Opening the overview or switching its billing period is entirely local. Only links you select open the website in your browser: *Visit Habitude website* in the overview, and the import steps link after an export. They open `https://habitude.ai/en` or `https://habitude.ai/ko` to match Obsidian's language.
+- **Fixed source information on website links.** Links include only `utm_source=obsidian`, `utm_medium=plugin`, `utm_campaign=companion`, a fixed UI location (`checklist`, `coach`, `review`, `settings`, `command`, or `export`), and a fixed intent (`explore`, or `import` on the export link, which also opens the page at `#obsidian-import`). No habit information, statistics, vault/device identifiers, credentials, or chat text are included. No analytics SDKs, impression counters, click events, beacons, prefetching, or background requests are added. The browser makes an ordinary page request; the website applies its own [privacy policy](https://habitude.ai/en/privacy). Website visits are not a count of plugin users or installs.
 
 **Credential storage limitation:** existing BYOK keys are stored in this vault's plugin `data.json`, not in an encrypted operating-system credential store. Vault configuration sync, backups, or other plugins may be able to access that file. Never include it in exports or shared archives. The new Habitude overview never reads or sends keys.
 

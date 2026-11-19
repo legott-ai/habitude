@@ -152,6 +152,8 @@ Obsidian 공식 정책은 클라이언트 텔레메트리를 금지한다. 정�
 
 이번 구현의 URL 계약은 `https://habitude.ai/?utm_source=obsidian&utm_medium=plugin&utm_campaign=companion&utm_content=checklist&intent=explore`다. `utm_content`는 `checklist|coach|review|settings|command`, `intent`는 `explore|plans`의 고정 allowlist다. `plans`는 예정 플랜에 관심을 갖고 이동했다는 출처 맥락이며 구매 세션이나 판매 활성화를 뜻하지 않는다. 미지의 값은 안전한 기본값으로 정규화하거나 거부한다. 사용자별 실험군이나 사용량으로 값을 만들지 않는다.
 
+0.6.0부터 경로는 루트 대신 Obsidian 화면 언어에 맞춘 `/ko` 또는 `/en`이다. 쿼리는 같다. 내보내기 창과 저장 알림의 링크는 `https://habitude.ai/{ko|en}?utm_source=obsidian&utm_medium=plugin&utm_campaign=companion&utm_content=export&intent=import#obsidian-import` 하나로 고정한다. 다른 링크의 `intent`는 그대로다. 랜딩은 `intent`가 하나일 때만 Obsidian 유입으로 보므로 `export`·`import`도 랜딩 허용 목록에 있어야 한다.
+
 금지 항목은 기기·설치·vault ID, 사용자 ID, 습관명·개수·streak·완료율, 파일명·경로·노트, 이메일, API 키, auth 토큰, fingerprint, 클라이언트 클릭 이벤트다. 클릭 직전 beacon·analytics SDK·추적 POST를 만들지 않는다. URL의 일반 열기 외에 미리 fetch·prefetch하거나 시작 때 연결하지 않는다. UTM으로 플러그인 클릭 수나 활성 설치 수를 정확히 알 수 있다는 주장은 하지 않는다.
 
 서버에서 수집할 수 있는 것은 공개 페이지 요청의 고정 유입 정보, 사용자가 웹에서 동의한 세션·가입·서비스 사용 이벤트, 결제 처리에 필요한 청구 기록이다. 일반 요청 로그가 남는다는 사실과 보관·삭제를 공시한다. 동의 거절 시 비필수 분석을 수행하지 않는다. UTM은 민감 자료가 아니지만 서버 로그·세션 결합의 개인정보 검토를 생략하는 근거가 되지 않는다.
@@ -428,7 +430,7 @@ GitHub Actions의 tag build·provenance attestation·draft release 생성이 끝
 
 ## 19. 체크리스트 첫 화면과 계기 중심 안내 — 0.6.0 (2026-11-11)
 
-5장 A·B의 방향은 그대로 두고, 화면과 안내 문구를 바꿨다. 가격·판매 상태·링크 계약(7장)은 바꾸지 않았다.
+5장 A·B의 방향은 그대로 두고, 화면과 안내 문구를 바꿨다. 가격·판매 상태는 바꾸지 않았다. 링크 계약(7장)에는 언어 경로와 내보내기 링크만 더했다.
 
 **체크리스트 화면**
 - 습관이 없을 때는 빈 표·진행 상황·공유를 그리지 않는다. “첫 습관을 정해 보세요” 카드와 추천 습관 6개만 보여 주고, 하나를 누르면 추가된다.
@@ -450,6 +452,12 @@ GitHub Actions의 tag build·provenance attestation·draft release 생성이 끝
 - 제목과 첫 구역을 “Habitude가 하는 일”로 바꾸고, 요금제 미리 보기는 그 아래로 내렸다.
 - 항목마다 상태를 붙인다(`COMPANION_FEATURES`): 웹의 일기·습관은 **현재 사용 가능**, Mac·iPad 앱의 하비와 “쓰던 AI와 잇기”는 **준비 중**.
 - “쓰던 AI와 잇기”에는 사용 시 발췌가 선택한 AI 제공자에게 전송된다는 문장을 넣었다.
+
+**설정·리본·내보내기 (2026-11-19)**
+- 설정은 체크리스트(데이터 폴더·주 시작·체크 색·공유 안내), AI 코치, Habitude 앱(내보내기·웹·제안 표시) 순서다.
+- AI 코치 리본 아이콘은 코치가 설정됐을 때만 보인다. 클라우드 제공자는 키가 있을 때, 로컬 제공자(Ollama·LM Studio)는 고르기만 하면, 사용자 지정 제공자는 주소와 모델이 있을 때다(`isCoachConfigured`). 명령 *AI 코치 열기*는 항상 있다.
+- 내보내기 창과 저장 알림에 웹 가져오기 안내 링크를 넣었다. 수동 이전 안내에 영어판(`obsidian-transfer.en.md`)을 더했다.
+- 이 세 가지는 단위 시험으로만 확인했다. 화면에서는 보지 않았다.
 
 **확인한 것과 못 한 것**
 - 2026-11-10 `https://habitude.ai/ko`를 열어 웹 무료 시작 버튼, Mac·iOS 앱 “준비 중” 표기, Sync·Plus 미판매 표기를 확인했다. 웹의 플러그인 JSON 가져오기가 실제로 동작하는지는 확인하지 않았다.
