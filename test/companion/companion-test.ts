@@ -1,9 +1,12 @@
 // Build & run (no Obsidian runtime or backend needed):
 //   npx esbuild test/companion/companion-test.ts --bundle --platform=node \
+//     --alias:obsidian=./test/stress/mock-obsidian.ts \
 //     --outfile=/tmp/habitude-companion-test.cjs --format=cjs --log-level=warning
 //   node /tmp/habitude-companion-test.cjs
 
 import type { CompanionEntryPoint, CompanionIntent } from '../../src/companion';
+import type { UiLocale } from '../../src/i18n';
+import { setMockLanguageReader } from '../stress/mock-obsidian';
 
 type CompanionModule = typeof import('../../src/companion');
 let failures = 0;
@@ -20,7 +23,7 @@ function testUrls(module: CompanionModule): void {
 	for (const entry of entries) {
 		for (const intent of intents) {
 			const url = new URL(module.buildCompanionUrl(entry, intent));
-			check(`${entry}/${intent}: fixed HTTPS root`, url.origin === 'https://habitude.ai' && url.pathname === '/');
+			check(`${entry}/${intent}: fixed HTTPS page in the UI language`, url.origin === 'https://habitude.ai' && url.pathname === '/en');
 			check(`${entry}/${intent}: no fragment or credentials`, url.hash === '' && url.username === '' && url.password === '');
 			check(`${entry}/${intent}: only approved fields`, [...url.searchParams.keys()].sort().join(',') === 'intent,utm_campaign,utm_content,utm_medium,utm_source');
 			check(`${entry}/${intent}: attribution and intent`, url.searchParams.get('utm_source') === 'obsidian'
@@ -47,6 +50,50 @@ function testUrls(module: CompanionModule): void {
 	const polluted = { entry: 'checklist', habitId: secret, pluginVersion: secret, note: secret };
 	const pollutedResult: unknown = Reflect.apply(module.buildCompanionUrl, undefined, [polluted.entry, 'explore', polluted]);
 	check('extra personal-data arguments ignored', pollutedResult === module.buildCompanionUrl('checklist'));
+}
+
+const ATTRIBUTION = 'utm_source=obsidian&utm_medium=plugin&utm_campaign=companion';
+
+function testLanguage(module: CompanionModule): void {
+	console.log('Website language follows Obsidian');
+	const cases: [unknown, string][] = [['ko', '/ko'], ['ko-KR', '/ko'], ['en', '/en'], ['en-GB', '/en'], ['ja', '/en'], ['', '/en'], [null, '/en']];
+	for (const [language, path] of cases) {
+		setMockLanguageReader(() => language);
+		check(`Obsidian language ${JSON.stringify(language)} opens ${path}`, new URL(module.buildCompanionUrl('settings')).pathname === path);
+	}
+	setMockLanguageReader(() => 'ko');
+	for (const entry of ['checklist', 'coach', 'review', 'settings', 'command'] as const) {
+		const url = new URL(module.buildCompanionUrl(entry));
+		check(`Korean ${entry} link: /ko with attribution and intent`, url.pathname === '/ko'
+			&& url.search === `?${ATTRIBUTION}&utm_content=${entry}&intent=explore` && url.hash === '');
+	}
+	setMockLanguageReader(() => { throw new Error('language unavailable'); });
+	check('unreadable Obsidian language opens /en', new URL(module.buildCompanionUrl('settings')).pathname === '/en');
+	setMockLanguageReader(() => 'en');
+	check('explicit ko locale opens /ko', new URL(module.buildCompanionUrl('review', 'plans', 'ko')).pathname === '/ko');
+	check('explicit en locale opens /en', new URL(module.buildCompanionUrl('review', 'plans', 'en')).pathname === '/en');
+	for (const locale of ['fr', '/evil', '../ko', 'ko#x', { toString: () => 'ko' }]) {
+		check('unknown locale follows Obsidian, no path injection',
+			module.buildCompanionUrl('checklist', 'explore', locale as UiLocale) === module.buildCompanionUrl('checklist'));
+	}
+}
+
+function testImportGuide(module: CompanionModule): void {
+	console.log('Export to import link');
+	for (const [language, path] of [['en', '/en'], ['ko', '/ko']] as const) {
+		setMockLanguageReader(() => language);
+		const link = module.buildImportGuideUrl();
+		check(`${language}: exact import link`, link
+			=== `https://habitude.ai${path}?${ATTRIBUTION}&utm_content=export&intent=import#obsidian-import`);
+		const url = new URL(link);
+		check(`${language}: one intent, import`, url.searchParams.getAll('intent').join() === 'import');
+		check(`${language}: only approved fields`, [...url.searchParams.keys()].sort().join(',') === 'intent,utm_campaign,utm_content,utm_medium,utm_source');
+		check(`${language}: points at the import section`, url.hash === `#${module.IMPORT_SECTION}`);
+	}
+	setMockLanguageReader(() => 'en');
+	check('explicit ko locale for import link', new URL(module.buildImportGuideUrl('ko')).pathname === '/ko');
+	check('unknown locale for import link follows Obsidian', module.buildImportGuideUrl('de' as UiLocale) === module.buildImportGuideUrl());
+	check('other links keep explore intent', new URL(module.buildCompanionUrl('settings')).searchParams.get('intent') === 'explore');
 }
 
 function testPlans(module: CompanionModule): void {
@@ -108,7 +155,7 @@ function testPreference(module: CompanionModule): void {
 async function main(): Promise<void> {
 	// Trap all browser network transports and persistent stores before import,
 	// so even module initialization cannot silently contact a service or count
-	// impressions. The test has no Obsidian alias or network implementation.
+	// impressions. Obsidian is the local mock; there is no network implementation.
 	const transports = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'];
 	const stores = ['localStorage', 'sessionStorage'];
 	const originals = new Map<string, PropertyDescriptor | undefined>();
@@ -128,6 +175,8 @@ async function main(): Promise<void> {
 	try {
 		const module = await import('../../src/companion');
 		testUrls(module);
+		testLanguage(module);
+		testImportGuide(module);
 		testPlans(module);
 		testRecommendations(module);
 		testPreference(module);

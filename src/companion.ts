@@ -2,15 +2,34 @@
  * Local-only companion presentation rules. This module never opens a URL,
  * reads vault content, persists state, or contacts an external service.
  */
+import { getUiLocale, type UiLocale } from './i18n';
+
 export type CompanionEntryPoint = 'checklist' | 'coach' | 'review' | 'settings' | 'command';
 export type CompanionIntent = 'explore' | 'plans';
 export type CompanionReason = 'restart' | 'review' | 'coach';
 
-const COMPANION_ROOT = 'https://habitude.ai/';
+const COMPANION_ORIGIN = 'https://habitude.ai';
+/** Section of the website that explains importing an exported file. */
+export const IMPORT_SECTION = 'obsidian-import';
 
 function isEntryPoint(value: unknown): value is CompanionEntryPoint {
 	return value === 'checklist' || value === 'coach' || value === 'review'
 		|| value === 'settings' || value === 'command';
+}
+
+/** The website page language follows Obsidian's interface language. */
+function sitePath(locale: unknown): string {
+	return locale === 'ko' || locale === 'en' ? `/${locale}` : `/${getUiLocale()}`;
+}
+
+function attributedUrl(locale: unknown, content: string, intent: string): URL {
+	const url = new URL(sitePath(locale), COMPANION_ORIGIN);
+	url.searchParams.set('utm_source', 'obsidian');
+	url.searchParams.set('utm_medium', 'plugin');
+	url.searchParams.set('utm_campaign', 'companion');
+	url.searchParams.set('utm_content', content);
+	url.searchParams.set('intent', intent);
+	return url;
 }
 
 /**
@@ -21,13 +40,19 @@ function isEntryPoint(value: unknown): value is CompanionEntryPoint {
 export function buildCompanionUrl(
 	entryPoint: CompanionEntryPoint,
 	intent: CompanionIntent = 'explore',
+	locale?: UiLocale,
 ): string {
-	const url = new URL(COMPANION_ROOT);
-	url.searchParams.set('utm_source', 'obsidian');
-	url.searchParams.set('utm_medium', 'plugin');
-	url.searchParams.set('utm_campaign', 'companion');
-	url.searchParams.set('utm_content', isEntryPoint(entryPoint) ? entryPoint : 'command');
-	url.searchParams.set('intent', intent === 'plans' ? 'plans' : 'explore');
+	return attributedUrl(
+		locale,
+		isEntryPoint(entryPoint) ? entryPoint : 'command',
+		intent === 'plans' ? 'plans' : 'explore',
+	).toString();
+}
+
+/** Where an exported file is imported: the import steps on the website. Same rules as above. */
+export function buildImportGuideUrl(locale?: UiLocale): string {
+	const url = attributedUrl(locale, 'export', 'import');
+	url.hash = IMPORT_SECTION;
 	return url.toString();
 }
 
