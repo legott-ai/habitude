@@ -1,36 +1,36 @@
-# Moving habits from Obsidian to Habitude by hand
+# Moving your habits from Obsidian to Habitude
 
 [한국어](obsidian-transfer.md)
 
-Plugin 0.5.0 or later. Manual transfer is separate from paid services.
+Needs plugin 0.5.0 or later. Moving habits by hand is free and separate from any paid plan.
 
 ## Steps
 
-1. In the Obsidian command palette, choose **Export habits for Habitude**. You can also open it from **Move your habits to Habitude → Preview export** in Settings.
-2. Check the number of habits, archived habits and daily records, and the date range. The preview writes and uploads nothing.
-3. Choose **Save JSON in vault**. A copy is created in `Exports/` under your data folder. It does not overwrite the original `Habits.md`, `Log/`, or any previous export.
-4. On the Habitude web, choose **Settings → Import from Obsidian** and select the JSON file. The import steps are also on [habitude.ai](https://habitude.ai/en#obsidian-import). From 0.6.0, the export dialog links to them.
-5. Review the preview in the app, then import. Later changes in either product do not carry over automatically.
+1. Open the Obsidian command palette and run **Export habits for Habitude**. You can also get there from Settings: **Move your habits to Habitude → Preview export**.
+2. Check the counts (habits, archived habits, daily records) and the date range. Nothing is written or uploaded while you preview.
+3. Click **Save JSON in vault**. The plugin saves a copy in `Exports/` inside your data folder. Your `Habits.md`, your `Log/` folder and earlier exports stay as they are.
+4. On the Habitude web, go to **Settings → Import from Obsidian** and pick the JSON file. The same steps are on [habitude.ai](https://habitude.ai/en#obsidian-import), and from 0.6.0 the export dialog links there.
+5. Look over the preview in the app, then import. After that, the two stay separate: changes in one don't show up in the other.
 
-Manual transfer is free and has nothing to do with subscriptions, AI credits or automatic-source limits. Importing into cloud storage linked to an account is refused. Connecting imported data to the cloud later depends on what the app supports at that time. The transfer itself starts no cloud connection or upload.
+The manual move costs nothing and doesn't use subscription, AI credit or automatic-source allowances. The app won't import into cloud storage tied to an account. Whether imported data can sync to the cloud later depends on what the app supports then; importing never turns on a cloud connection or upload by itself.
 
-## File contract and preservation
+## What the file holds
 
-The synthetic example [obsidian-export-v1.json](fixtures/obsidian-export-v1.json) is also used in the app's contract tests.
+The example file [obsidian-export-v1.json](fixtures/obsidian-export-v1.json) uses made-up data, and the app's contract tests read the same file.
 
-| Field | Content |
+| Field | What it holds |
 |---|---|
-| `format`, `version` | `habitude-obsidian-export`, numeric `1` |
-| `pluginVersion`, `exportedAt` | Plugin version, UTC ISO creation time |
-| `habits` | ID, title, calendar creation date, `daily` schedule, archived state |
-| `checks` | Calendar date, habit ID, explicit true/false |
+| `format`, `version` | `habitude-obsidian-export` and the number `1` |
+| `pluginVersion`, `exportedAt` | The plugin version and the UTC time the file was made |
+| `habits` | ID, title, the calendar date it was created, the `daily` schedule, and whether it is archived |
+| `checks` | Calendar date, habit ID, and an explicit true or false |
 
-The file includes past records and false states of archived habits. A missing record is not turned into false. Dates are not shifted by timezone conversion, and habits are not merged with same-named app habits. Identical content is not added again even if the creation time or array order differs. A changed snapshot is offered as a separate copy first.
+Archived habits come with their past checks, including the days marked false. A day with no record stays empty; it isn't turned into false. Dates aren't shifted for time zones, and a habit isn't merged with an app habit that happens to have the same name. Importing the same content twice adds nothing, even if the file was made at a different time or lists things in another order. If a later export differs, the app shows it as a separate copy first.
 
-API keys, settings, conversations, journal/note text, attachments, and other vault files are excluded. Habit names may contain personal content, so keep the JSON private. This is not a full vault backup that preserves arbitrary notes added to the Markdown.
+The file leaves out API keys, settings, coach conversations, journal and note text, attachments and every other vault file. Habit names can still be personal, so keep the JSON somewhere private. It isn't a full vault backup: notes you typed by hand into the Markdown files aren't carried over.
 
-Limits: 10 MiB UTF-8 JSON, 5,000 habits, 100,000 check states. Invalid dates, duplicate IDs or states, unregistered habits, unsupported schedules, and missing required metadata cause the process to stop and direct you to fix the source. If a file changes while being read, you are asked to preview again.
+Limits: 10 MiB of UTF-8 JSON, 5,000 habits and 100,000 check states. If the file has a bad date, a repeated ID or state, a check for a habit that isn't listed, a schedule the app doesn't support, or missing required fields, the import stops and tells you what to fix in the source. If the file changes while it is being read, you're asked to preview again.
 
-Before applying an import, the app saves recovery data. A failed or interrupted import is rolled back. If you have edited since, undo is refused so it does not overwrite your edits. File selection on real iOS and Android devices, signed apps and public release are verified separately.
+Before it applies anything, the app saves what it needs to undo the import. A failed or interrupted import is rolled back. If you've edited things since, undo is refused so it can't overwrite your edits. Picking files on real iOS and Android devices, signed apps and public releases are checked separately.
 
-Product and release conditions follow the [detailed design document (Korean)](product-and-conversion-plan.ko.md).
+Product and release conditions are in the [detailed design document (Korean)](product-and-conversion-plan.ko.md).
