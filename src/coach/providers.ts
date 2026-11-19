@@ -104,6 +104,11 @@ export function coachConfigProblems(settings: CoachConfigInput): CoachConfigProb
 	return problems;
 }
 
+/** The coach is set up: a key for a cloud provider, or a local or custom endpoint ready to use. */
+export function isCoachConfigured(settings: CoachConfigInput): boolean {
+	return coachConfigProblems(settings).length === 0;
+}
+
 /**
  * Join a base URL with an API path. Strips trailing slashes and a trailing
  * '/v1' the user may have included, so user overrides never produce '/v1/v1'.

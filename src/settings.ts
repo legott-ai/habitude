@@ -56,32 +56,7 @@ export class HabitudeSettingTab extends PluginSettingTab {
 			providerOptions[id] = t(`settings.provider.${id}`);
 		}
 		return [
-			{
-				name: t('transfer.title'),
-				desc: t('transfer.settingsDesc'),
-				render: (setting) => {
-					setting.addButton((button) => button.setButtonText(t('transfer.preview'))
-						.onClick(() => this.plugin.openHabitExport()));
-				},
-			},
-			{
-				name: t('settings.companionExplore.name'),
-				desc: t('settings.companionExplore.desc'),
-				render: (setting) => {
-					setting.addButton((button) => button
-						.setButtonText(t('settings.companionExplore.button'))
-						.onClick(() => this.plugin.openCompanion('settings')));
-				},
-			},
-			{
-				name: t('settings.companionPrompts.name'),
-				desc: t('settings.companionPrompts.desc'),
-				control: {
-					type: 'toggle',
-					key: 'showCompanionPrompts',
-					defaultValue: DEFAULT_SETTINGS.showCompanionPrompts,
-				},
-			},
+			// The checklist comes first: it is the whole plugin without AI or an account.
 			{
 				name: t('settings.dataFolder.name'),
 				desc: t('settings.dataFolder.desc'),
@@ -111,6 +86,12 @@ export class HabitudeSettingTab extends PluginSettingTab {
 					defaultValue: DEFAULT_SETTINGS.checkmarkColor,
 				},
 			},
+			{
+				// Info-only row (SettingDefinitionEmpty): no control rendered.
+				name: t('settings.sharing.name'),
+				desc: t('settings.sharing.desc'),
+			},
+			// Optional AI coach.
 			{
 				name: t('settings.provider.name'),
 				desc: t('settings.provider.desc'),
@@ -164,10 +145,32 @@ export class HabitudeSettingTab extends PluginSettingTab {
 					defaultValue: DEFAULT_SETTINGS.coachLanguage,
 				},
 			},
+			// The separate Habitude app and website come last.
 			{
-				// Info-only row (SettingDefinitionEmpty): no control rendered.
-				name: t('settings.sharing.name'),
-				desc: t('settings.sharing.desc'),
+				name: t('transfer.title'),
+				desc: t('transfer.settingsDesc'),
+				render: (setting) => {
+					setting.addButton((button) => button.setButtonText(t('transfer.preview'))
+						.onClick(() => this.plugin.openHabitExport()));
+				},
+			},
+			{
+				name: t('settings.companionExplore.name'),
+				desc: t('settings.companionExplore.desc'),
+				render: (setting) => {
+					setting.addButton((button) => button
+						.setButtonText(t('settings.companionExplore.button'))
+						.onClick(() => this.plugin.openCompanion('settings')));
+				},
+			},
+			{
+				name: t('settings.companionPrompts.name'),
+				desc: t('settings.companionPrompts.desc'),
+				control: {
+					type: 'toggle',
+					key: 'showCompanionPrompts',
+					defaultValue: DEFAULT_SETTINGS.showCompanionPrompts,
+				},
 			},
 		];
 	}

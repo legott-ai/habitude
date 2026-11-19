@@ -14,7 +14,7 @@ import {
 	normalizeVaultFolder,
 	normalizeWeekStart,
 } from './types';
-import { DEFAULT_COACH_MODEL } from './coach/providers';
+import { DEFAULT_COACH_MODEL, isCoachConfigured } from './coach/providers';
 import { HabitStore } from './store';
 import { CHECKLIST_VIEW_TYPE, ChecklistView } from './ui/checklist-view';
 import { COACH_VIEW_TYPE, CoachView } from './ui/coach-view';
@@ -35,6 +35,7 @@ export default class HabitudePlugin extends Plugin {
 	private store: HabitStore | null = null;
 	private statusBarEl: HTMLElement | null = null;
 	private refreshTimer: ReturnType<typeof setTimeout> | number | undefined;
+	private coachRibbonEl: HTMLElement | null = null;
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -60,9 +61,7 @@ export default class HabitudePlugin extends Plugin {
 			void this.activateView();
 		});
 
-		this.addRibbonIcon('sparkles', t('ribbon.coach'), () => {
-			void this.activateCoachView();
-		});
+		this.syncCoachRibbon();
 
 		this.statusBarEl = this.addStatusBarItem();
 		void this.updateStatusBar();
@@ -99,6 +98,18 @@ export default class HabitudePlugin extends Plugin {
 
 	onunload(): void {
 		this.clearRefreshTimer();
+	}
+
+	/**
+	 * The coach ribbon icon appears once the coach is set up, so a new
+	 * checklist user sees only the checklist icon. The *Open AI coach*
+	 * command is always available. Added at most once per load.
+	 */
+	syncCoachRibbon(): void {
+		if (this.coachRibbonEl || !isCoachConfigured(this.settings)) return;
+		this.coachRibbonEl = this.addRibbonIcon('sparkles', t('ribbon.coach'), () => {
+			void this.activateCoachView();
+		});
 	}
 
 	private isHabitVaultPath(path: string): boolean {
@@ -277,6 +288,7 @@ export default class HabitudePlugin extends Plugin {
 		await this.saveData(this.settings);
 		// Data folder may have changed: drop the cached store and refresh.
 		this.store = null;
+		this.syncCoachRibbon();
 		this.refreshViews();
 		void this.updateStatusBar();
 	}
