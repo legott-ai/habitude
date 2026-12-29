@@ -201,9 +201,12 @@
 	flex: 1;
 	min-width: 0;
 	font-weight: 600;
+	line-height: 1.3;
 	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
 }
 
 .habitude-title-row {
@@ -212,7 +215,7 @@
 	gap: 4px;
 }
 
-.habitude-menu-btn {
+.habitude-grid .habitude-menu-btn {
 	flex-shrink: 0;
 	width: 24px;
 	min-width: 24px;
@@ -237,9 +240,13 @@
 	font-weight: 600;
 }
 
-.habitude-cell.habitude-today,
-.habitude-grid th.habitude-today {
-	background: var(--background-secondary);
+/* Today: an outlined cell reads on any pane background. */
+.habitude-cell.habitude-today .habitude-toggle:not(.habitude-checked) {
+	box-shadow: inset 0 0 0 1.5px var(--interactive-accent);
+}
+
+.habitude-grid th.habitude-today .habitude-day-num {
+	color: var(--text-accent);
 }
 
 .habitude-toggle {
@@ -845,6 +852,16 @@
 	}
 }
 
+/* Korean lines break between words, not inside them. */
+.habitude-checklist,
+.habitude-coach,
+.habitude-companion,
+.habitude-companion-card,
+.habitude-review {
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+}
+
 /* A narrow side pane: the week fits without sideways scrolling. */
 @container (max-width: 420px) {
 	.habitude-grid {
@@ -865,6 +882,15 @@
 		min-width: 22px;
 		height: 22px;
 		font-size: 11px;
+	}
+
+	.habitude-grid .habitude-menu-btn {
+		width: 18px;
+		min-width: 18px;
+	}
+
+	.habitude-title-row {
+		gap: 0;
 	}
 
 	.habitude-day-name {

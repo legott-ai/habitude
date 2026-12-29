@@ -49,7 +49,7 @@ function testDetection(): void {
 	stubGetLanguage(() => 'ko');
 	clearUiLocale();
 	check('API language=ko without window.getLanguage -> ko', getUiLocale() === 'ko');
-	check('API Korean localizes the actual checklist controls', t('checklist.weeklyReview') === '주간 리뷰' && t('checklist.add') === '추가');
+	check('API Korean localizes the actual checklist controls', t('checklist.weeklyReview') === '주간 회고' && t('checklist.add') === '추가');
 
 	(globalThis as Record<string, unknown>).window = { getLanguage: () => 'en' };
 	check('API ko wins over a conflicting window global', getUiLocale() === 'ko');
@@ -106,14 +106,14 @@ function testTranslation(): void {
 	);
 
 	setUiLocale('ko');
-	check('ko string', t('checklist.weeklyReview') === '주간 리뷰');
-	check('ko interpolation', t('cmd.toggledChecked', { title: '러닝' }) === '러닝: 오늘 완료로 표시됨');
+	check('ko string', t('checklist.weeklyReview') === '주간 회고');
+	check('ko interpolation', t('cmd.toggledChecked', { title: '러닝' }) === '러닝: 오늘 완료로 체크했어요');
 	check(
 		'ko multi-var interpolation',
 		t('review.perHabitMeta', { rate: 50, checked: 3, total: 7, streak: 4 }) ===
 			'50% · 3/7일 · 🔥 4',
 	);
-	check('ko keeps original share notice', t('share.serverNotReady') === '공유 서버 준비 중');
+	check('ko keeps original share notice', t('share.serverNotReady') === '공유 서버가 아직 준비 중이에요.');
 	clearUiLocale();
 }
 

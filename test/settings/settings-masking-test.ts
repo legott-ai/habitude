@@ -128,7 +128,7 @@ async function testDeclarativePath(): Promise<void> {
 	check('saved key is never pre-filled into the DOM', input.setValueCalls.length === 0);
 	check(
 		'placeholder invites pasting when empty',
-		input.placeholder === 'Paste key to enable the AI coach',
+		input.placeholder === 'Paste API key',
 		` (was "${input.placeholder}")`,
 	);
 
