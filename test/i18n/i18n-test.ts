@@ -1,7 +1,7 @@
 // Tests for the UI i18n layer (src/i18n.ts).
 //
-// Covers: locale auto-detection (incl. no-getLanguage and throwing
-// getLanguage), manual override, en/ko translation, {var} interpolation,
+// Covers: exported API auto-detection (without a window global and with a
+// conflicting window global), manual override, en/ko translation, {var} interpolation,
 // English fallback when a ko string is missing, and en/ko key parity.
 //
 // Build & run:
@@ -18,6 +18,7 @@ import {
 	UI_STRINGS,
 	type UiLocale,
 } from '../../src/i18n';
+import { setMockLanguageReader } from '../stress/mock-obsidian';
 
 let failures = 0;
 
@@ -31,22 +32,31 @@ function check(name: string, cond: boolean, extra = ''): void {
 }
 
 function stubGetLanguage(fn: () => string | null): void {
-	(globalThis as Record<string, unknown>).window = { getLanguage: fn };
+	setMockLanguageReader(fn);
 }
 
 function removeGetLanguage(): void {
 	delete (globalThis as Record<string, unknown>).window;
+	setMockLanguageReader(() => 'en');
 }
 
 function testDetection(): void {
 	console.log('detection');
 	removeGetLanguage();
 	clearUiLocale();
-	check('no getLanguage -> en', getUiLocale() === 'en');
+	check('API language=en without window -> en', getUiLocale() === 'en');
 
 	stubGetLanguage(() => 'ko');
 	clearUiLocale();
-	check('language=ko -> ko', getUiLocale() === 'ko');
+	check('API language=ko without window.getLanguage -> ko', getUiLocale() === 'ko');
+	check('API Korean localizes the actual checklist controls', t('checklist.weeklyReview') === '주간 회고' && t('checklist.add') === '추가');
+
+	(globalThis as Record<string, unknown>).window = { getLanguage: () => 'en' };
+	check('API ko wins over a conflicting window global', getUiLocale() === 'ko');
+	stubGetLanguage(() => 'en');
+	(globalThis as Record<string, unknown>).window = { getLanguage: () => 'ko' };
+	check('API en wins over a conflicting window global', getUiLocale() === 'en');
+	removeGetLanguage();
 
 	stubGetLanguage(() => 'ko-KR');
 	clearUiLocale();
@@ -96,14 +106,14 @@ function testTranslation(): void {
 	);
 
 	setUiLocale('ko');
-	check('ko string', t('checklist.weeklyReview') === '주간 리뷰');
-	check('ko interpolation', t('cmd.toggledChecked', { title: '러닝' }) === '러닝: 오늘 완료로 표시됨');
+	check('ko string', t('checklist.weeklyReview') === '주간 회고');
+	check('ko interpolation', t('cmd.toggledChecked', { title: '러닝' }) === '러닝: 오늘 완료로 체크했어요');
 	check(
 		'ko multi-var interpolation',
 		t('review.perHabitMeta', { rate: 50, checked: 3, total: 7, streak: 4 }) ===
 			'50% · 3/7일 · 🔥 4',
 	);
-	check('ko keeps original share notice', t('share.serverNotReady') === '공유 서버 준비 중');
+	check('ko keeps original share notice', t('share.serverNotReady') === '공유 서버가 아직 준비 중이에요.');
 	clearUiLocale();
 }
 

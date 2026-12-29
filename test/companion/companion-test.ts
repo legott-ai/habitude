@@ -1,9 +1,12 @@
 // Build & run (no Obsidian runtime or backend needed):
 //   npx esbuild test/companion/companion-test.ts --bundle --platform=node \
+//     --alias:obsidian=./test/stress/mock-obsidian.ts \
 //     --outfile=/tmp/habitude-companion-test.cjs --format=cjs --log-level=warning
 //   node /tmp/habitude-companion-test.cjs
 
 import type { CompanionEntryPoint, CompanionIntent } from '../../src/companion';
+import type { UiLocale } from '../../src/i18n';
+import { setMockLanguageReader } from '../stress/mock-obsidian';
 
 type CompanionModule = typeof import('../../src/companion');
 let failures = 0;
@@ -20,7 +23,7 @@ function testUrls(module: CompanionModule): void {
 	for (const entry of entries) {
 		for (const intent of intents) {
 			const url = new URL(module.buildCompanionUrl(entry, intent));
-			check(`${entry}/${intent}: fixed HTTPS root`, url.origin === 'https://habitude.ai' && url.pathname === '/');
+			check(`${entry}/${intent}: fixed HTTPS page in the UI language`, url.origin === 'https://habitude.ai' && url.pathname === '/en');
 			check(`${entry}/${intent}: no fragment or credentials`, url.hash === '' && url.username === '' && url.password === '');
 			check(`${entry}/${intent}: only approved fields`, [...url.searchParams.keys()].sort().join(',') === 'intent,utm_campaign,utm_content,utm_medium,utm_source');
 			check(`${entry}/${intent}: attribution and intent`, url.searchParams.get('utm_source') === 'obsidian'
@@ -49,6 +52,50 @@ function testUrls(module: CompanionModule): void {
 	check('extra personal-data arguments ignored', pollutedResult === module.buildCompanionUrl('checklist'));
 }
 
+const ATTRIBUTION = 'utm_source=obsidian&utm_medium=plugin&utm_campaign=companion';
+
+function testLanguage(module: CompanionModule): void {
+	console.log('Website language follows Obsidian');
+	const cases: [unknown, string][] = [['ko', '/ko'], ['ko-KR', '/ko'], ['en', '/en'], ['en-GB', '/en'], ['ja', '/en'], ['', '/en'], [null, '/en']];
+	for (const [language, path] of cases) {
+		setMockLanguageReader(() => language);
+		check(`Obsidian language ${JSON.stringify(language)} opens ${path}`, new URL(module.buildCompanionUrl('settings')).pathname === path);
+	}
+	setMockLanguageReader(() => 'ko');
+	for (const entry of ['checklist', 'coach', 'review', 'settings', 'command'] as const) {
+		const url = new URL(module.buildCompanionUrl(entry));
+		check(`Korean ${entry} link: /ko with attribution and intent`, url.pathname === '/ko'
+			&& url.search === `?${ATTRIBUTION}&utm_content=${entry}&intent=explore` && url.hash === '');
+	}
+	setMockLanguageReader(() => { throw new Error('language unavailable'); });
+	check('unreadable Obsidian language opens /en', new URL(module.buildCompanionUrl('settings')).pathname === '/en');
+	setMockLanguageReader(() => 'en');
+	check('explicit ko locale opens /ko', new URL(module.buildCompanionUrl('review', 'plans', 'ko')).pathname === '/ko');
+	check('explicit en locale opens /en', new URL(module.buildCompanionUrl('review', 'plans', 'en')).pathname === '/en');
+	for (const locale of ['fr', '/evil', '../ko', 'ko#x', { toString: () => 'ko' }]) {
+		check('unknown locale follows Obsidian, no path injection',
+			module.buildCompanionUrl('checklist', 'explore', locale as UiLocale) === module.buildCompanionUrl('checklist'));
+	}
+}
+
+function testImportGuide(module: CompanionModule): void {
+	console.log('Export to import link');
+	for (const [language, path] of [['en', '/en'], ['ko', '/ko']] as const) {
+		setMockLanguageReader(() => language);
+		const link = module.buildImportGuideUrl();
+		check(`${language}: exact import link`, link
+			=== `https://habitude.ai${path}?${ATTRIBUTION}&utm_content=export&intent=import#obsidian-import`);
+		const url = new URL(link);
+		check(`${language}: one intent, import`, url.searchParams.getAll('intent').join() === 'import');
+		check(`${language}: only approved fields`, [...url.searchParams.keys()].sort().join(',') === 'intent,utm_campaign,utm_content,utm_medium,utm_source');
+		check(`${language}: points at the import section`, url.hash === `#${module.IMPORT_SECTION}`);
+	}
+	setMockLanguageReader(() => 'en');
+	check('explicit ko locale for import link', new URL(module.buildImportGuideUrl('ko')).pathname === '/ko');
+	check('unknown locale for import link follows Obsidian', module.buildImportGuideUrl('de' as UiLocale) === module.buildImportGuideUrl());
+	check('other links keep explore intent', new URL(module.buildCompanionUrl('settings')).searchParams.get('intent') === 'explore');
+}
+
 function testPlans(module: CompanionModule): void {
 	console.log('Approved plan proposal');
 	const plans = module.COMPANION_PLANS;
@@ -71,20 +118,29 @@ function testPlans(module: CompanionModule): void {
 function testRecommendations(module: CompanionModule): void {
 	console.log('Pure contextual recommendations');
 	const recommend = module.recommendCompanion;
-	check('no habits starts with setup', recommend({ habitCount: 0, weekChecks: 0 }) === 'start');
-	check('first unchecked habit starts with setup', recommend({ habitCount: 1, weekChecks: 0 }) === 'start');
-	check('early activity without configured coach suggests coach', recommend({ habitCount: 2, weekChecks: 3 }) === 'coach');
-	check('configured coach suggests review', recommend({ habitCount: 2, weekChecks: 3, coachConfigured: true }) === 'review');
-	check('seven checks suggests review', recommend({ habitCount: 1, weekChecks: 7 }) === 'review');
-	check('fractional count normalized deterministically', recommend({ habitCount: 1.9, weekChecks: 6.9 }) === 'coach');
-	const context = Object.freeze({ habitCount: 2, weekChecks: 9, coachConfigured: false });
+	const paused = { title: 'Walk', days: 5 };
+	check('no habits: nothing is suggested', recommend({ habitCount: 0, weekChecks: 0 }) === null);
+	check('a first unchecked habit is left alone', recommend({ habitCount: 1, weekChecks: 0 }) === null);
+	check('a couple of checks is not yet a question', recommend({ habitCount: 2, weekChecks: 2 }) === null);
+	check('three checks raise the "why" card', recommend({ habitCount: 2, weekChecks: 3 }) === 'review');
+	check('a paused run comes first', recommend({ habitCount: 2, weekChecks: 9, pausedStreak: paused }) === 'restart');
+	check('a paused run counts with no checks this week', recommend({ habitCount: 1, weekChecks: 0, pausedStreak: paused }) === 'restart');
+	check('a run shorter than three days is not a paused run', recommend({ habitCount: 1, weekChecks: 0, pausedStreak: { title: 'Walk', days: 2 } }) === null);
+	check('a paused run without a title is ignored', recommend({ habitCount: 1, weekChecks: 4, pausedStreak: { title: ' ', days: 9 } }) === 'review');
+	check('no habits beats a paused run', recommend({ habitCount: 0, weekChecks: 0, pausedStreak: paused }) === null);
+	check('fractional count normalized deterministically', recommend({ habitCount: 1.9, weekChecks: 2.9 }) === null);
+	const context = Object.freeze({ habitCount: 2, weekChecks: 9, pausedStreak: null });
 	check('repeated calls have no impression state', Array.from({ length: 20 }, () => recommend(context)).every(reason => reason === 'review'));
-	check('context is not mutated', JSON.stringify(context) === '{"habitCount":2,"weekChecks":9,"coachConfigured":false}');
+	check('context is not mutated', JSON.stringify(context) === '{"habitCount":2,"weekChecks":9,"pausedStreak":null}');
 	for (const count of [NaN, Infinity, -Infinity, -1, 0.1]) {
-		check('invalid habit count safely starts with setup', recommend({ habitCount: count, weekChecks: 7 }) === 'start');
-		check('invalid check count safely starts with setup', recommend({ habitCount: 1, weekChecks: count }) === 'start');
+		check('invalid habit count suggests nothing', recommend({ habitCount: count, weekChecks: 7 }) === null);
+		check('invalid check count suggests nothing', recommend({ habitCount: 1, weekChecks: count }) === null);
 	}
-	check('string counts are not coerced', recommend({ habitCount: '2' as unknown as number, weekChecks: 7 }) === 'start');
+	check('string counts are not coerced', recommend({ habitCount: '2' as unknown as number, weekChecks: 7 }) === null);
+	const features = module.COMPANION_FEATURES;
+	check('only the web is offered as available today', features.filter(feature => feature.status === 'available').map(feature => feature.id).join() === 'web');
+	check('Habi and the AI link are marked planned', features.filter(feature => feature.status === 'planned').map(feature => feature.id).join() === 'habi,agent');
+	check('feature list is frozen', Object.isFrozen(features) && features.every(feature => Object.isFrozen(feature)));
 }
 
 function testPreference(module: CompanionModule): void {
@@ -99,7 +155,7 @@ function testPreference(module: CompanionModule): void {
 async function main(): Promise<void> {
 	// Trap all browser network transports and persistent stores before import,
 	// so even module initialization cannot silently contact a service or count
-	// impressions. The test has no Obsidian alias or network implementation.
+	// impressions. Obsidian is the local mock; there is no network implementation.
 	const transports = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'];
 	const stores = ['localStorage', 'sessionStorage'];
 	const originals = new Map<string, PropertyDescriptor | undefined>();
@@ -119,6 +175,8 @@ async function main(): Promise<void> {
 	try {
 		const module = await import('../../src/companion');
 		testUrls(module);
+		testLanguage(module);
+		testImportGuide(module);
 		testPlans(module);
 		testRecommendations(module);
 		testPreference(module);

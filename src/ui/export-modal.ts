@@ -1,7 +1,19 @@
 import { Modal, Notice, type App } from 'obsidian';
+import { buildImportGuideUrl } from '../companion';
 import { t } from '../i18n';
 import { readHabitExport, saveHabitExport } from '../transfer/export';
 import { TransferError, type HabitExport } from '../transfer/schema';
+
+/** Long enough to read the path and select the link. */
+const SAVED_NOTICE_MS = 12000;
+
+/** A plain link to the website's import steps. Opens only when selected. */
+function appendImportGuideLink(host: HTMLElement): void {
+	host.createEl('a', {
+		text: t('transfer.importLink'),
+		attr: { href: buildImportGuideUrl(), target: '_blank', rel: 'noopener noreferrer' },
+	});
+}
 
 export class ExportModal extends Modal {
 	private sequence = 0;
@@ -37,6 +49,7 @@ export class ExportModal extends Modal {
 		}) });
 		this.contentEl.createEl('p', { text: t('transfer.scope') });
 		this.contentEl.createEl('p', { text: t('transfer.importHelp') });
+		appendImportGuideLink(this.contentEl.createEl('p'));
 		const row = this.contentEl.createDiv({ cls: 'habitude-companion-actions' });
 		const save = row.createEl('button', { text: t('transfer.save'), cls: 'mod-cta' });
 		save.disabled = snapshot.habits.length === 0;
@@ -50,7 +63,11 @@ export class ExportModal extends Modal {
 		button.disabled = true;
 		try {
 			const file = await saveHabitExport(this.app, this.folder, this.snapshot);
-			new Notice(t('transfer.saved', { path: file.path }));
+			new Notice(createFragment((notice) => {
+				notice.createDiv({ text: t('transfer.saved', { path: file.path }) });
+				notice.createDiv({ text: t('transfer.importHelpShort') });
+				appendImportGuideLink(notice.createDiv());
+			}), SAVED_NOTICE_MS);
 			this.close();
 		} catch {
 			new Notice(t('transfer.error.save'));
